@@ -1,0 +1,79 @@
+import tkinter as tk
+from tkinter import messagebox
+import sqlite3
+
+conn = sqlite3.connect("expenses.db")
+cursor = conn.cursor()
+
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS expenses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT,
+    amount REAL,
+    category TEXT
+)
+""")
+conn.commit()
+
+def add_expense():
+    title = title_entry.get()
+    amount = amount_entry.get()
+    category = category_entry.get()
+
+    if title == "" or amount == "":
+        messagebox.showerror("Error", "Please fill all fields")
+        return
+
+    cursor.execute("INSERT INTO expenses (title, amount, category) VALUES (?, ?, ?)",
+                   (title, amount, category))
+    conn.commit()
+
+    messagebox.showinfo("Success", "Expense added")
+
+    title_entry.delete(0, tk.END)
+    amount_entry.delete(0, tk.END)
+    category_entry.delete(0, tk.END)
+
+    show_expenses()
+
+def show_expenses():
+    listbox.delete(0, tk.END)
+    cursor.execute("SELECT * FROM expenses")
+    for row in cursor.fetchall():
+        listbox.insert(tk.END, row)
+
+def delete_expense():
+    selected = listbox.get(tk.ACTIVE)
+    if not selected:
+        return
+
+    cursor.execute("DELETE FROM expenses WHERE id=?", (selected[0],))
+    conn.commit()
+    show_expenses()
+
+root = tk.Tk()
+root.title("Expense Tracker")
+root.geometry("400x500")
+
+tk.Label(root, text="Title").pack()
+title_entry = tk.Entry(root)
+title_entry.pack()
+
+tk.Label(root, text="Amount").pack()
+amount_entry = tk.Entry(root)
+amount_entry.pack()
+
+tk.Label(root, text="Category").pack()
+category_entry = tk.Entry(root)
+category_entry.pack()
+
+tk.Button(root, text="Add Expense", command=add_expense).pack()
+
+listbox = tk.Listbox(root)
+listbox.pack()
+
+tk.Button(root, text="Delete", command=delete_expense).pack()
+
+show_expenses()
+
+root.mainloop()
